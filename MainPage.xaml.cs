@@ -11,7 +11,7 @@ public partial class MainPage : ContentPage
 	private readonly SharedVerseService _shared;
 
 	private BibleApiResponse? _current;
-	private BibleVerseItem? _selectedVerse;
+	private readonly List<BibleVerseItem> _selectedVerses = new();
 	private bool _loaded;
 
 	public ObservableCollection<BibleVerseItem> Verses { get; } = new();
@@ -89,7 +89,8 @@ public partial class MainPage : ContentPage
 	{
 		SetLoading(true);
 		ErrorBanner.IsVisible = false;
-		_selectedVerse = null;
+		_selectedVerses.Clear();
+		UpdateSelectionUi();
 		try
 		{
 			var code = GetTranslation();
@@ -134,8 +135,35 @@ public partial class MainPage : ContentPage
 	private void OnVerseItemTapped(object? sender, TappedEventArgs e)
 	{
 		if (e.Parameter is not BibleVerseItem item) return;
-		if (_selectedVerse == item) { item.IsSelected = false; _selectedVerse = null; }
-		else { if (_selectedVerse is not null) _selectedVerse.IsSelected = false; _selectedVerse = item; item.IsSelected = true; }
+
+		item.IsSelected = !item.IsSelected;
+		if (item.IsSelected)
+		{
+			if (!_selectedVerses.Contains(item)) _selectedVerses.Add(item);
+		}
+		else
+		{
+			_selectedVerses.Remove(item);
+		}
+
+		UpdateSelectionUi();
+	}
+
+	private void OnClearSelectionClicked(object? sender, EventArgs e)
+	{
+		foreach (var v in _selectedVerses)
+		{
+			v.IsSelected = false;
+		}
+		_selectedVerses.Clear();
+		UpdateSelectionUi();
+	}
+
+	private void UpdateSelectionUi()
+	{
+		var count = _selectedVerses.Count;
+		SelectionCountLabel.Text = $"{count} selected";
+		SelectionActionBar.IsVisible = count > 0;
 	}
 
 	private async void OnPrevChapterClicked(object? sender, EventArgs e)
@@ -188,10 +216,55 @@ public partial class MainPage : ContentPage
 	{
 		if (_current is null) return;
 		var code = GetTranslation().ToUpperInvariant();
-		var target = _selectedVerse is not null
-			? new BibleApiResponse { Reference = $"{_selectedVerse.Reference} ({code})", Text = _selectedVerse.Text, TranslationName = _current.TranslationName }
-			: new BibleApiResponse { Reference = $"{_current.Reference} ({code})", Text = _current.Text, TranslationName = _current.TranslationName };
 
+		string referenceToShare;
+		string textToShare;
+
+		if (_selectedVerses.Count > 0)
+		{
+			var sorted = _selectedVerses.OrderBy(v => v.Chapter).ThenBy(v => v.Verse).ToList();
+			var first = sorted[0];
+			var book = first.BookName;
+			var chapter = first.Chapter;
+
+			var verseNums = sorted.Select(v => v.Verse).Distinct().OrderBy(v => v).ToList();
+			var ranges = new List<string>();
+			int start = verseNums[0];
+			int end = start;
+
+			for (int i = 1; i < verseNums.Count; i++)
+			{
+				if (verseNums[i] == end + 1)
+				{
+					end = verseNums[i];
+				}
+				else
+				{
+					ranges.Add(start == end ? $"{start}" : $"{start}-{end}");
+					start = verseNums[i];
+					end = start;
+				}
+			}
+			ranges.Add(start == end ? $"{start}" : $"{start}-{end}");
+
+			var versePart = string.Join(", ", ranges);
+			referenceToShare = $"{book} {chapter}:{versePart} ({code})";
+			textToShare = string.Join(" ", sorted.Select(v => $"[{v.Verse}] {v.Text}"));
+		}
+		else
+		{
+			referenceToShare = $"{_current.Reference} ({code})";
+			textToShare = _current.Text;
+		}
+
+		var target = new BibleApiResponse
+		{
+			Reference = referenceToShare,
+			Text = textToShare,
+			TranslationName = _current.TranslationName
+		};
+
+		OnClearSelectionClicked(null, EventArgs.Empty);
 		_shared.ShareVerse(target);
 		await Shell.Current.GoToAsync("//ChatTab");
 	}
