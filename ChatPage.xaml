@@ -1,0 +1,226 @@
+<ContentPage x:Class="BibleChatApp.ChatPage"
+             Title="Chat">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="14" RowSpacing="10">
+
+        <!-- Row 0: Account / Sign-In Bar -->
+        <Border
+            x:Name="AccountBar"
+            Grid.Row="0"
+            StrokeShape="RoundRectangle 10"
+            Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+            Padding="12,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                    <Label
+                        x:Name="AccountNameLabel"
+                        Text="Signed in as Guest"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    <Label
+                        x:Name="AccountEmailLabel"
+                        Text="Not signed in"
+                        FontSize="12"
+                        TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}" />
+                </VerticalStackLayout>
+
+                <Button
+                    x:Name="AuthActionButton"
+                    Grid.Column="1"
+                    Text="Sign In"
+                    FontSize="12"
+                    Padding="14,6"
+                    HeightRequest="36"
+                    Clicked="OnAuthActionClicked"
+                    VerticalOptions="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Topic Rooms Picker -->
+        <ScrollView
+            Grid.Row="1"
+            Orientation="Horizontal"
+            HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout
+                x:Name="RoomsContainer"
+                Spacing="8" />
+        </ScrollView>
+
+        <!-- Row 2: Pinned Verse Banner -->
+        <Border
+            x:Name="PinnedVerseBanner"
+            Grid.Row="2"
+            IsVisible="False"
+            StrokeShape="RoundRectangle 12"
+            Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+            BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray900}}"
+            Padding="12">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+                <Label
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Text="PINNED VERSE"
+                    FontSize="11"
+                    FontAttributes="Bold"
+                    CharacterSpacing="0.8"
+                    VerticalOptions="Center"
+                    TextColor="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource PrimaryDark}}" />
+
+                <Button
+                    x:Name="SendPinnedVerseButton"
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Text="Send Verse"
+                    FontSize="12"
+                    Padding="10,4"
+                    HeightRequest="30"
+                    Clicked="OnSendPinnedVerseClicked" />
+
+                <Button
+                    Grid.Row="0"
+                    Grid.Column="2"
+                    Text="✕"
+                    FontSize="12"
+                    Padding="8,4"
+                    HeightRequest="30"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}"
+                    Clicked="OnClearPinnedVerseClicked" />
+
+                <Label
+                    x:Name="PinnedReferenceLabel"
+                    Grid.Row="1"
+                    Grid.ColumnSpan="3"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    TextColor="{AppThemeBinding Light={StaticResource MidnightBlue}, Dark={StaticResource White}}" />
+
+                <Label
+                    x:Name="PinnedTextLabel"
+                    Grid.Row="2"
+                    Grid.ColumnSpan="3"
+                    FontSize="13"
+                    MaxLines="3"
+                    LineBreakMode="TailTruncation"
+                    TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray200}}" />
+            </Grid>
+        </Border>
+
+        <!-- Row 3: Live Message List -->
+        <Grid Grid.Row="3">
+            <CollectionView
+                x:Name="MessagesCollectionView"
+                ItemsSource="{Binding Messages}"
+                SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout
+                        VerticalOptions="Center"
+                        HorizontalOptions="Center"
+                        Spacing="6"
+                        Padding="24">
+                        <Label
+                            x:Name="EmptyStateTitleLabel"
+                            Text="No messages in this room yet"
+                            FontSize="16"
+                            FontAttributes="Bold"
+                            HorizontalTextAlignment="Center"
+                            TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}" />
+                        <Label
+                            Text="Be the first to share a thought, prayer, or verse!"
+                            FontSize="13"
+                            HorizontalTextAlignment="Center"
+                            TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border
+                            Margin="0,4"
+                            Padding="12,10"
+                            StrokeShape="RoundRectangle 12"
+                            Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}">
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label
+                                        Grid.Column="0"
+                                        Text="{Binding SenderName}"
+                                        FontSize="12"
+                                        FontAttributes="Bold"
+                                        TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                    <Label
+                                        Grid.Column="1"
+                                        Text="{Binding DisplayTime}"
+                                        FontSize="11"
+                                        TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}" />
+                                </Grid>
+
+                                <!-- Attached Verse Quote -->
+                                <Border
+                                    IsVisible="{Binding HasSharedVerse}"
+                                    StrokeShape="RoundRectangle 8"
+                                    Stroke="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray600}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray950}}"
+                                    Padding="10,8">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label
+                                            Text="{Binding SharedVerseReference}"
+                                            FontSize="12"
+                                            FontAttributes="Bold"
+                                            TextColor="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource PrimaryDark}}" />
+                                        <Label
+                                            Text="{Binding SharedVerseText}"
+                                            FontSize="13"
+                                            FontAttributes="Italic"
+                                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray200}}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <Label
+                                    IsVisible="{Binding HasText}"
+                                    Text="{Binding Text}"
+                                    FontSize="15"
+                                    TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <ActivityIndicator
+                x:Name="LoadingMessagesIndicator"
+                IsRunning="False"
+                IsVisible="False"
+                HorizontalOptions="Center"
+                VerticalOptions="Center" />
+        </Grid>
+
+        <!-- Row 4: Message Input + Send -->
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <Border
+                Grid.Column="0"
+                StrokeShape="RoundRectangle 10"
+                Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+                Padding="12,4">
+                <Entry
+                    x:Name="MessageEntry"
+                    Placeholder="Type a message..."
+                    ReturnType="Send"
+                    Completed="OnMessageCompleted" />
+            </Border>
+
+            <Button
+                x:Name="SendButton"
+                Grid.Column="1"
+                Text="Send"
+                Clicked="OnSendClicked"
+                VerticalOptions="Center" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

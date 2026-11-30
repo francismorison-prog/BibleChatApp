@@ -1,0 +1,19 @@
+<Shell
+    x:Class="BibleChatApp.AppShell"
+    xmlns:local="clr-namespace:BibleChatApp"
+    Title="BibleChatApp">
+
+    <TabBar>
+        <ShellContent
+            Title="Bible"
+            Route="BibleTab"
+            ContentTemplate="{DataTemplate local:MainPage}" />
+
+        <ShellContent
+            Title="Chat"
+            Route="ChatTab"
+            ContentTemplate="{DataTemplate local:ChatPage}" />
+    </TabBar>
+
+</Shell>
+

@@ -1,0 +1,84 @@
+<ContentPage x:Class="BibleChatApp.MainPage" Title="Bible">
+    <ScrollView>
+        <VerticalStackLayout Padding="14" Spacing="12">
+            <!-- Translation Selector -->
+            <Border StrokeShape="RoundRectangle 10" Padding="10,4">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Label Grid.Column="0" Text="Translation:" FontSize="13" FontAttributes="Bold" VerticalOptions="Center" />
+                    <Picker x:Name="TranslationPicker" Grid.Column="1" Title="Select Translation" ItemDisplayBinding="{Binding Name}" SelectedIndexChanged="OnTranslationSelectedIndexChanged" FontSize="14" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Book & Chapter Browser -->
+            <Border StrokeShape="RoundRectangle 10" Padding="10">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Browse Bible Chapter" FontSize="13" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="*,85,Auto" ColumnSpacing="8">
+                        <Picker x:Name="BookPicker" Grid.Column="0" Title="Select Book" ItemDisplayBinding="{Binding Name}" SelectedIndexChanged="OnBookSelectedIndexChanged" FontSize="14" />
+                        <Picker x:Name="ChapterPicker" Grid.Column="1" Title="Ch" FontSize="14" />
+                        <Button x:Name="ReadChapterButton" Grid.Column="2" Text="Read" FontSize="13" Padding="12,6" Clicked="OnReadChapterClicked" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Quick Search Bar -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Border Grid.Column="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                    <Entry x:Name="VerseSearchEntry" Placeholder="Or search (e.g., John 3:16)" ReturnType="Search" Completed="OnSearchCompleted" ClearButtonVisibility="WhileEditing" />
+                </Border>
+                <Button x:Name="SearchButton" Grid.Column="1" Text="Search" Clicked="OnSearchClicked" VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Loading Indicator -->
+            <ActivityIndicator x:Name="LoadingIndicator" IsRunning="False" IsVisible="False" HorizontalOptions="Center" />
+
+            <!-- Error Banner -->
+            <Border x:Name="ErrorBanner" IsVisible="False" StrokeShape="RoundRectangle 10" Stroke="#D32F2F" BackgroundColor="#FDECEA" Padding="12">
+                <Label x:Name="ErrorLabel" TextColor="#B71C1C" FontSize="14" />
+            </Border>
+
+            <!-- Verse Reading Card -->
+            <Border x:Name="VerseCard" IsVisible="False" StrokeShape="RoundRectangle 14" Padding="16">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label x:Name="VerseReferenceLabel" FontSize="20" FontAttributes="Bold" />
+                            <Label x:Name="VerseTranslationLabel" FontSize="12" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="1" Text="Tap verse to select" FontSize="11" VerticalOptions="Center" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" />
+
+                    <!-- Verses CollectionView -->
+                    <CollectionView x:Name="VersesCollectionView" ItemsSource="{Binding Verses}" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,3" Padding="10,8" StrokeShape="RoundRectangle 8">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <Label Grid.Column="0" Text="{Binding Verse}" FontSize="12" FontAttributes="Bold" VerticalOptions="Start" Margin="0,2,0,0" />
+                                        <Label Grid.Column="1" Text="{Binding Text}" FontSize="16" LineHeight="1.4" />
+                                    </Grid>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <!-- Previous / Next Chapter Buttons -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,10,0,0">
+                        <Button x:Name="PrevChapterButton" Grid.Column="0" Text="◀ Previous" Clicked="OnPrevChapterClicked" FontSize="13" />
+                        <Button x:Name="NextChapterButton" Grid.Column="1" Text="Next ▶" Clicked="OnNextChapterClicked" FontSize="13" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Share to Chat Button -->
+            <Button x:Name="ShareToChatButton" Text="Share to Chat" IsEnabled="False" Clicked="OnShareToChatClicked" HorizontalOptions="Fill" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+
+
