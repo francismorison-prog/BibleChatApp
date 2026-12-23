@@ -104,8 +104,6 @@ public partial class MainPage : ContentPage
 			{
 				foreach (var v in resp.Verses) { v.IsSelected = false; Verses.Add(v); }
 			}
-			VerseCard.IsVisible = true;
-			ShareToChatButton.IsEnabled = true;
 			SyncBook(resp.Reference);
 		}
 		catch (Exception ex) { ShowError(ex.Message); }
