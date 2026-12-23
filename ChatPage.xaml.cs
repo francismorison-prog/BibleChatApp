@@ -60,12 +60,14 @@ public partial class ChatPage : ContentPage
 			AccountNameLabel.Text = _authService.CurrentDisplayName;
 			AccountEmailLabel.Text = _authService.CurrentEmail;
 			AuthActionButton.Text = "Sign Out";
+			AdminManageUsersButton.IsVisible = _authService.CurrentEmail == "francis.morison@gmail.com";
 		}
 		else
 		{
 			AccountNameLabel.Text = "Signed in as Guest";
 			AccountEmailLabel.Text = "Not signed in";
 			AuthActionButton.Text = "Sign In";
+			AdminManageUsersButton.IsVisible = false;
 		}
 	}
 
@@ -324,9 +326,22 @@ public partial class ChatPage : ContentPage
 
 		try
 		{
+			if (_authService.IsSignedIn)
+			{
+				if (await _firebaseChatService.IsUserBlockedAsync(_authService.CurrentUserId))
+				{
+					await DisplayAlert("Restricted", "Posting is currently restricted for your account, though you can still read scripture and chat.", "OK");
+					_isSending = false;
+					SendButton.IsEnabled = true;
+					SendPinnedVerseButton.IsEnabled = true;
+					return;
+				}
+			}
+
 			var message = new ChatMessage
 			{
 				SenderName = GetCurrentDisplayName(),
+				SenderUid = _authService.IsSignedIn ? _authService.CurrentUserId : null,
 				Text = text,
 				SharedVerseReference = includePinnedVerse ? _pinnedVerse?.Reference : null,
 				SharedVerseText = includePinnedVerse ? _pinnedVerse?.Text : null,
@@ -355,7 +370,7 @@ public partial class ChatPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Send Failed", $"Could not send message: {ex.Message}", "OK");
+			await DisplayAlert("Send Failed", $"Could not send message: {ex.Message}", "OK");
 		}
 		finally
 		{
@@ -363,13 +378,95 @@ public partial class ChatPage : ContentPage
 			SendButton.IsEnabled = true;
 			SendPinnedVerseButton.IsEnabled = true;
 		}
+
 	}
+
+	private ChatMessage? _selectedMessage;
 
 	private async void OnShareTestimonialToWhatsApp(object? sender, EventArgs e)
 	{
-		string text = MessageEntry.Text?.Trim() ?? string.Empty;
-		if (string.IsNullOrWhiteSpace(text)) { await DisplayAlert("Empty", "Please type a testimonial or message first.", "OK"); return; }
-		try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(text)}"); }
-		catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = text, Title = "Share Testimonial" }); }
+		string messageToShare = string.Empty;
+		bool hasPinned = _sharedVerseService.CurrentVerse != null;
+		string typedText = MessageEntry.Text?.Trim() ?? string.Empty;
+
+		if (hasPinned || !string.IsNullOrWhiteSpace(typedText))
+		{
+			// First: Pinned Verse + Typed Text
+			if (hasPinned)
+			{
+				messageToShare = $"{_sharedVerseService.CurrentVerse.Reference}\n{_sharedVerseService.CurrentVerse.Text}";
+				if (!string.IsNullOrWhiteSpace(typedText))
+				{
+					messageToShare += $"\n\n{typedText}";
+				}
+			}
+			else
+			{
+				messageToShare = typedText;
+			}
+		}
+		else if (_selectedMessage != null)
+		{
+			// Second: Selected Chat Message
+			messageToShare = _selectedMessage.Text ?? string.Empty;
+			if (_selectedMessage.HasSharedVerse)
+			{
+				messageToShare = $"{_selectedMessage.SharedVerseReference}\n{_selectedMessage.SharedVerseText}\n\n{messageToShare}";
+			}
+		}
+		else
+		{
+			// Third: Nothing selected
+			await DisplayAlert("Nothing selected", "Please select or type a message to share on WhatsApp.", "OK");
+			return;
+		}
+
+		string action = await DisplayActionSheet("Share to WhatsApp", "Cancel", null, "Share a Message", "Share to Your Status");
+
+		if (action == "Share a Message")
+		{
+			try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(messageToShare)}"); }
+			catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = messageToShare, Title = "Share Message" }); }
+		}
+		else if (action == "Share to Your Status")
+		{
+			await Clipboard.Default.SetTextAsync(messageToShare);
+			await DisplayAlert("Copied!", "Copied! Opening WhatsApp — tap Updates > My Status and paste.", "OK");
+			try { await Launcher.Default.OpenAsync("whatsapp://"); }
+			catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = messageToShare, Title = "Share to Status" }); }
+		}
+	}
+	private void OnMessageTapped(object? sender, TappedEventArgs e)
+	{
+		if (e.Parameter is ChatMessage message)
+		{
+			_selectedMessage = message;
+			// Subtle highlight - could add VisualStateManager in XAML, but for now just inform user
+			// Or we could update the UI to show it's selected.
+			// Let's keep it simple: inform the user.
+			DisplayAlert("Selected", $"Message from {message.SenderName} selected for sharing.", "OK");
+		}
+	}
+
+
+	private async void OnManageUsersClicked(object? sender, EventArgs e)
+	{
+		string? targetUid = await DisplayPromptAsync("Manage User", "Enter target user's UID to block/unblock:");
+		if (string.IsNullOrWhiteSpace(targetUid)) return;
+
+		string? targetName = await DisplayPromptAsync("Manage User", "Enter target user's name (for identification):");
+		if (string.IsNullOrWhiteSpace(targetName)) return;
+
+		string action = await DisplayActionSheet($"Manage {targetName} ({targetUid})", "Cancel", null, "Block", "Unblock");
+		if (action == "Block")
+		{
+			await _firebaseChatService.SetUserBlockedAsync(targetUid, targetName, true);
+			await DisplayAlert("Success", $"{targetName} is now blocked.", "OK");
+		}
+		else if (action == "Unblock")
+		{
+			await _firebaseChatService.SetUserBlockedAsync(targetUid, targetName, false);
+			await DisplayAlert("Success", $"{targetName} is now unblocked.", "OK");
+		}
 	}
 }

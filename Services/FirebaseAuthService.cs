@@ -11,11 +11,15 @@ public class FirebaseAuthService
 	private const string RefreshTokenKey = "firebase_refresh_token";
 	private const string EmailKey = "firebase_email";
 	private const string DisplayNameKey = "firebase_display_name";
+	private const string LocalIdKey = "firebase_local_id";
+
 
 	private readonly HttpClient _httpClient;
 
 	public bool IsSignedIn => !string.IsNullOrWhiteSpace(Preferences.Default.Get(IdTokenKey, string.Empty));
 	public string CurrentEmail => Preferences.Default.Get(EmailKey, string.Empty);
+	public string CurrentUserId => Preferences.Default.Get(LocalIdKey, string.Empty);
+
 	public string CurrentDisplayName => Preferences.Default.Get(DisplayNameKey, "Guest");
 
 	public FirebaseAuthService(HttpClient httpClient)
@@ -41,7 +45,7 @@ public class FirebaseAuthService
 			throw new InvalidOperationException("Invalid authentication response.");
 		}
 
-		SaveSession(result.IdToken, result.RefreshToken ?? string.Empty, email, string.IsNullOrWhiteSpace(displayName) ? "Guest" : displayName);
+		SaveSession(result.IdToken, result.RefreshToken ?? string.Empty, email, string.IsNullOrWhiteSpace(displayName) ? "Guest" : displayName, result.LocalId ?? string.Empty);
 
 		// Optionally update display name in Firebase Auth profile
 		await UpdateProfileAsync(result.IdToken, displayName);
@@ -68,13 +72,15 @@ public class FirebaseAuthService
 		}
 
 		var name = !string.IsNullOrWhiteSpace(result.DisplayName) ? result.DisplayName : email.Split('@')[0];
-		SaveSession(result.IdToken, result.RefreshToken ?? string.Empty, email, name);
+		SaveSession(result.IdToken, result.RefreshToken ?? string.Empty, email, name, result.LocalId ?? string.Empty);
 		return true;
 	}
 
 	public void SignOut()
 	{
 		Preferences.Default.Remove(IdTokenKey);
+		Preferences.Default.Remove(LocalIdKey);
+
 		Preferences.Default.Remove(RefreshTokenKey);
 		Preferences.Default.Remove(EmailKey);
 		Preferences.Default.Remove(DisplayNameKey);
@@ -144,12 +150,13 @@ public class FirebaseAuthService
 		}
 	}
 
-	private void SaveSession(string idToken, string refreshToken, string email, string displayName)
+	private void SaveSession(string idToken, string refreshToken, string email, string displayName, string localId)
 	{
 		Preferences.Default.Set(IdTokenKey, idToken);
 		Preferences.Default.Set(RefreshTokenKey, refreshToken ?? string.Empty);
 		Preferences.Default.Set(EmailKey, email);
 		Preferences.Default.Set(DisplayNameKey, displayName);
+		Preferences.Default.Set(LocalIdKey, localId);
 	}
 
 	private sealed class AuthResponse
@@ -165,7 +172,15 @@ public class FirebaseAuthService
 
 		[JsonPropertyName("displayName")]
 		public string? DisplayName { get; set; }
+
+		[JsonPropertyName("localId")]
+		public string? LocalId { get; set; }
+
 	}
+
+		[JsonPropertyName("localId")]
+		public string? LocalId { get; set; }
+
 
 	private sealed class RefreshResponse
 	{

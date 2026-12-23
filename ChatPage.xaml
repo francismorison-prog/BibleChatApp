@@ -25,6 +25,15 @@
                         FontSize="12"
                         TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}" />
                 </VerticalStackLayout>
+                <Button
+                    x:Name="AdminManageUsersButton"
+                    IsVisible="False"
+                    Text="Admin: Manage Users"
+                    FontSize="12"
+                    BackgroundColor="Red"
+                    TextColor="White"
+                    Clicked="OnManageUsersClicked" />
+
 
                 <Button
                     x:Name="AuthActionButton"
@@ -143,6 +152,10 @@
                             StrokeShape="RoundRectangle 12"
                             Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
                             BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnMessageTapped" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
                             <VerticalStackLayout Spacing="6">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <Label

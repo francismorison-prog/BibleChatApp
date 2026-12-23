@@ -77,6 +77,29 @@ public class FirebaseChatService
 		return result?.Name;
 	}
 
+
+	public async Task<bool> IsUserBlockedAsync(string uid)
+	{
+		var url = await BuildAuthUrlAsync($"blockedUsers/{Uri.EscapeDataString(uid)}");
+		using var response = await _httpClient.GetAsync(url);
+		if (!response.IsSuccessStatusCode) return false; // Default to not blocked if error
+		var json = await response.Content.ReadAsStringAsync();
+		return json != "null" && !string.IsNullOrWhiteSpace(json);
+	}
+
+	public async Task SetUserBlockedAsync(string targetUid, string targetName, bool isBlocked)
+	{
+		var url = await BuildAuthUrlAsync($"blockedUsers/{Uri.EscapeDataString(targetUid)}");
+		if (isBlocked)
+		{
+			await _httpClient.PutAsJsonAsync(url, new { name = targetName, blockedAt = DateTime.UtcNow });
+		}
+		else
+		{
+			await _httpClient.DeleteAsync(url);
+		}
+	}
+
 	private sealed class FirebasePostResponse
 	{
 		public string? Name { get; set; }

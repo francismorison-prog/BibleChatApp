@@ -10,6 +10,10 @@ public class ChatMessage
 	[JsonPropertyName("senderName")]
 	public string SenderName { get; set; } = "Guest";
 
+
+	[JsonPropertyName("senderUid")]
+	public string? SenderUid { get; set; }
+
 	[JsonPropertyName("text")]
 	public string Text { get; set; } = string.Empty;
 

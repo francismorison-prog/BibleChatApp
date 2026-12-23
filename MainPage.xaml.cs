@@ -2,6 +2,9 @@ using System.Collections.ObjectModel;
 using BibleChatApp.Models;
 using BibleChatApp.Services;
 
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
+
 namespace BibleChatApp;
 
 public partial class MainPage : ContentPage
@@ -13,6 +16,8 @@ public partial class MainPage : ContentPage
 	private BibleApiResponse? _current;
 	private readonly List<BibleVerseItem> _selectedVerses = new();
 	private bool _loaded;
+	private CancellationTokenSource? _holdCts;
+
 
 	public ObservableCollection<BibleVerseItem> Verses { get; } = new();
 
@@ -163,9 +168,34 @@ public partial class MainPage : ContentPage
 	private async Task ShareToWhatsApp(BibleVerseItem item)
 	{
 		string formatted = $"{item.Reference}: {item.Text}";
-		try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(formatted)}"); }
-		catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = formatted, Title = "Share Verse" }); }
+		
+		string action = await DisplayActionSheet("Share to WhatsApp", "Cancel", null, "Share a Message", "Share to Your Status");
+		
+		if (action == "Share a Message")
+		{
+			try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(formatted)}"); }
+			catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = formatted, Title = "Share Verse" }); }
+		}
+		else if (action == "Share to Your Status")
+		{
+			await Clipboard.Default.SetTextAsync(formatted);
+			await DisplayAlert("Copied!", "Copied! Opening WhatsApp — tap Updates > My Status and paste.", "OK");
+			try { await Launcher.Default.OpenAsync("whatsapp://"); }
+			catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = formatted, Title = "Share to Status" }); }
+		}
 	}
+
+    private async void OnShareToWhatsAppClicked(object? sender, EventArgs e)
+    {
+        if (_selectedVerses.Count == 0)
+        {
+            await DisplayAlert("Nothing selected", "Please select a passage to share on WhatsApp.", "OK");
+            return;
+        }
+
+        var item = _selectedVerses[0];
+        await ShareToWhatsApp(item);
+    }
 
 
 	private void OnClearSelectionClicked(object? sender, EventArgs e)
@@ -287,6 +317,50 @@ public partial class MainPage : ContentPage
 		_shared.ShareVerse(target);
 		await Shell.Current.GoToAsync("//ChatTab");
 	}
+    private void OnVersePointerPressed(object? sender, PointerEventArgs e)
+    {
+        if (sender is not View view || view.BindingContext is not BibleVerseItem item) return;
+        _holdCts = new CancellationTokenSource();
+        var token = _holdCts.Token;
+        Task.Delay(500, token).ContinueWith(t =>
+        {
+            if (t.IsCompletedSuccessfully)
+            {
+                MainThread.BeginInvokeOnMainThread(() => ShowHoldMenu(item));
+            }
+        }, TaskScheduler.Default);
+    }
+
+    private void OnVersePointerReleased(object? sender, PointerEventArgs e)
+    {
+        _holdCts?.Cancel();
+        _holdCts = null;
+    }
+
+    private async void ShowHoldMenu(BibleVerseItem item)
+    {
+        if (!item.IsSelected)
+        {
+            OnVerseItemTapped(null, new TappedEventArgs(item));
+        }
+
+        var formattedRef = item.Reference;
+        var action = await DisplayActionSheet($"Selected Passage: {formattedRef}", "Cancel", null, "Share to Bible Chat", "Share to WhatsApp", "Copy Passage");
+
+        if (action == "Share to Bible Chat")
+        {
+            OnShareToChatClicked(null, EventArgs.Empty);
+        }
+        else if (action == "Share to WhatsApp")
+        {
+            await ShareToWhatsApp(item);
+        }
+        else if (action == "Copy Passage")
+        {
+            await Clipboard.Default.SetTextAsync($"{item.Reference}: {item.Text}");
+        }
+    }
 }
+
 
 
