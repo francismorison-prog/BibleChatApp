@@ -135,18 +135,60 @@ public partial class MainPage : ContentPage
 	private void OnVerseItemTapped(object? sender, TappedEventArgs e)
 	{
 		if (e.Parameter is not BibleVerseItem item) return;
-
-		item.IsSelected = !item.IsSelected;
-		if (item.IsSelected)
-		{
-			if (!_selectedVerses.Contains(item)) _selectedVerses.Add(item);
-		}
+		int tappedVerse = item.Verse;
+		if (_selectedVerses.Count == 0) { item.IsSelected = true; _selectedVerses.Add(item); }
 		else
 		{
-			_selectedVerses.Remove(item);
+			if (_selectedVerses.Contains(item))
+			{
+				int min = _selectedVerses.Min(v => v.Verse);
+				int max = _selectedVerses.Max(v => v.Verse);
+				if (tappedVerse == min || tappedVerse == max) { item.IsSelected = false; _selectedVerses.Remove(item); }
+			}
+			else
+			{
+				int min = _selectedVerses.Min(v => v.Verse);
+				int max = _selectedVerses.Max(v => v.Verse);
+				if (tappedVerse == min - 1 || tappedVerse == max + 1) { item.IsSelected = true; _selectedVerses.Add(item); }
+				else
+				{
+					foreach (var v in _selectedVerses) v.IsSelected = false;
+					_selectedVerses.Clear();
+					item.IsSelected = true;
+					_selectedVerses.Add(item);
+				}
+			}
 		}
-
 		UpdateSelectionUi();
+	}
+
+	private async Task ShareToWhatsApp(BibleVerseItem item)
+	{
+		string formatted = $"{item.Reference}: {item.Text}";
+		try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(formatted)}"); }
+		catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = formatted, Title = "Share Verse" }); }
+	}
+
+	private async void OnVerseLongPressed(object? sender, PointerEventArgs e)
+	{
+		if (sender is Label label && label.BindingContext is BibleVerseItem item)
+		{
+			if (!_selectedVerses.Contains(item))
+			{
+				foreach (var v in _selectedVerses) v.IsSelected = false;
+				_selectedVerses.Clear();
+				item.IsSelected = true;
+				_selectedVerses.Add(item);
+				UpdateSelectionUi();
+			}
+			string action = await DisplayActionSheet("Verse Options", "Cancel", null, "Share to Bible Chat", "Share to WhatsApp", "Copy Passage");
+			switch (action)
+			{
+				case "Share to Bible Chat": OnShareToChatClicked(null, EventArgs.Empty); break;
+				case "Share to WhatsApp": await ShareToWhatsApp(item); break;
+				case "Copy Passage": await Clipboard.Default.SetTextAsync(item.Text); await DisplayAlert("Copied", "Passage copied to clipboard.", "OK"); break;
+			}
+		}
 	}
 
 	private void OnClearSelectionClicked(object? sender, EventArgs e)

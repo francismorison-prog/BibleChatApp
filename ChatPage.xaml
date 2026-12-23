@@ -220,6 +220,14 @@
                 Clicked="OnSendClicked"
                 VerticalOptions="Center" />
         </Grid>
+            <Button
+                Grid.Column="1"
+                Text="WhatsApp"
+                Clicked="OnShareTestimonialToWhatsApp"
+                BackgroundColor="{StaticResource Tertiary}"
+                TextColor="White"
+                VerticalOptions="Center" />
+
 
     </Grid>
 

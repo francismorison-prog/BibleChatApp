@@ -57,20 +57,20 @@
                     <CollectionView x:Name="VersesCollectionView" ItemsSource="{Binding Verses}" SelectionMode="None">
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
-                                <Border Margin="0,3" Padding="10,8" StrokeShape="RoundRectangle 8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray800}}" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <Label Grid.Column="0" Text="{Binding Verse}" FontSize="12" FontAttributes="Bold" VerticalOptions="Start" Margin="0,2,0,0" />
-                                        <Label Grid.Column="1" Text="{Binding Text}" FontSize="16" LineHeight="1.4" />
-                                    </Grid>
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" />
-                                    </Border.GestureRecognizers>
-                                </Border>
+                                <HorizontalStackLayout Spacing="6" Margin="0,4">
+                                    <Label Text="{Binding Verse}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Secondary}" VerticalOptions="Start" />
+                                    <Label Text="{Binding Text}" FontSize="16" LineHeight="1.4" VerticalOptions="Start" HorizontalOptions="Fill">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SecondaryLight}, Dark={StaticResource Gray700}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" />
+                                            <PointerGestureRecognizer PointerPressed="OnVerseLongPressed" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </HorizontalStackLayout>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>

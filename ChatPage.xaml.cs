@@ -364,4 +364,12 @@ public partial class ChatPage : ContentPage
 			SendPinnedVerseButton.IsEnabled = true;
 		}
 	}
+
+	private async void OnShareTestimonialToWhatsApp(object? sender, EventArgs e)
+	{
+		string text = MessageEntry.Text?.Trim() ?? string.Empty;
+		if (string.IsNullOrWhiteSpace(text)) { await DisplayAlert("Empty", "Please type a testimonial or message first.", "OK"); return; }
+		try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(text)}"); }
+		catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = text, Title = "Share Testimonial" }); }
+	}
 }
