@@ -18,7 +18,7 @@ public partial class MainPage : ContentPage
 	private BibleApiResponse? _current;
 	private readonly List<BibleVerseItem> _selectedVerses = new();
 	private bool _loaded;
-	private CancellationTokenSource? _holdCts;
+	private DateTime _lastScrolledUtc = DateTime.MinValue;
 
 
 	public ObservableCollection<BibleVerseItem> Verses { get; } = new();
@@ -141,6 +141,7 @@ public partial class MainPage : ContentPage
 
 	private void OnVerseItemTapped(object? sender, TappedEventArgs e)
 	{
+		if ((DateTime.UtcNow - _lastScrolledUtc).TotalMilliseconds < 350) return;
 		if (e.Parameter is not BibleVerseItem item) return;
 		int tappedVerse = item.Verse;
 		if (_selectedVerses.Count == 0) { item.IsSelected = true; _selectedVerses.Add(item); }
@@ -321,33 +322,100 @@ public partial class MainPage : ContentPage
 		_shared.ShareVerse(target);
 		await Shell.Current.GoToAsync("//ChatTab");
 	}
-    private void OnVersePointerPressed(object? sender, PointerEventArgs e)
-    {
-        if (sender is not View view || view.BindingContext is not BibleVerseItem item) return;
-        _holdCts = new CancellationTokenSource();
-        var token = _holdCts.Token;
-        Task.Delay(500, token).ContinueWith(t =>
-        {
-            if (t.IsCompletedSuccessfully)
-            {
-                MainThread.BeginInvokeOnMainThread(() => ShowHoldMenu(item));
-            }
-        }, TaskScheduler.Default);
-    }
-
-    private void OnVersePointerReleased(object? sender, PointerEventArgs e)
-    {
-        _holdCts?.Cancel();
-        _holdCts = null;
-    }
-
-    private void OnVersePointerMoved(object? sender, PointerEventArgs e)
-    {
-    }
-
     private void VersesCollectionView_Scrolled(object? sender, ItemsViewScrolledEventArgs e)
     {
+        _lastScrolledUtc = DateTime.UtcNow;
     }
+
+    private void OnVerseRowHandlerChanged(object? sender, EventArgs e)
+    {
+        if (sender is not View view) return;
+#if ANDROID
+        if (view.Handler?.PlatformView is Android.Views.View platformView)
+        {
+            platformView.LongClickable = true;
+            if (platformView.Tag is LongClickWrapper wrapper)
+            {
+                platformView.LongClick -= wrapper.Handler;
+            }
+            
+            EventHandler<Android.Views.View.LongClickEventArgs> handler = (s, args) =>
+            {
+                if ((DateTime.UtcNow - _lastScrolledUtc).TotalMilliseconds < 350)
+                {
+                    args.Handled = true;
+                    return;
+                }
+                if (view.BindingContext is BibleVerseItem item)
+                {
+                    MainThread.BeginInvokeOnMainThread(() => ShowHoldMenu(item));
+                    args.Handled = true;
+                }
+            };
+            
+            platformView.LongClick += handler;
+            platformView.Tag = new LongClickWrapper(handler);
+        }
+#elif WINDOWS
+        if (view.Handler?.PlatformView is Microsoft.UI.Xaml.FrameworkElement platformView)
+        {
+            if (platformView.Tag is WindowsHoldWrapper winWrapper)
+            {
+                platformView.RightTapped -= winWrapper.RightTappedHandler;
+                platformView.Holding -= winWrapper.HoldingHandler;
+            }
+
+            Microsoft.UI.Xaml.Input.RightTappedEventHandler rightTappedHandler = (s, args) =>
+            {
+                if ((DateTime.UtcNow - _lastScrolledUtc).TotalMilliseconds < 350) return;
+                if (view.BindingContext is BibleVerseItem item)
+                {
+                    MainThread.BeginInvokeOnMainThread(() => ShowHoldMenu(item));
+                    args.Handled = true;
+                }
+            };
+
+            Microsoft.UI.Xaml.Input.HoldingEventHandler holdingHandler = (s, args) =>
+            {
+                if (args.HoldingState == Microsoft.UI.Input.HoldingState.Started)
+                {
+                    if ((DateTime.UtcNow - _lastScrolledUtc).TotalMilliseconds < 350) return;
+                    if (view.BindingContext is BibleVerseItem item)
+                    {
+                        MainThread.BeginInvokeOnMainThread(() => ShowHoldMenu(item));
+                        args.Handled = true;
+                    }
+                }
+            };
+
+            platformView.RightTapped += rightTappedHandler;
+            platformView.Holding += holdingHandler;
+            platformView.Tag = new WindowsHoldWrapper(rightTappedHandler, holdingHandler);
+        }
+#endif
+    }
+
+#if ANDROID
+    private class LongClickWrapper : Java.Lang.Object
+    {
+        public EventHandler<Android.Views.View.LongClickEventArgs> Handler { get; }
+        public LongClickWrapper(EventHandler<Android.Views.View.LongClickEventArgs> handler)
+        {
+            Handler = handler;
+        }
+    }
+#elif WINDOWS
+    private class WindowsHoldWrapper
+    {
+        public Microsoft.UI.Xaml.Input.RightTappedEventHandler RightTappedHandler { get; }
+        public Microsoft.UI.Xaml.Input.HoldingEventHandler HoldingHandler { get; }
+        public WindowsHoldWrapper(Microsoft.UI.Xaml.Input.RightTappedEventHandler rt, Microsoft.UI.Xaml.Input.HoldingEventHandler h)
+        {
+            RightTappedHandler = rt;
+            HoldingHandler = h;
+        }
+    }
+#endif
 
     private async void ShowHoldMenu(BibleVerseItem item)
     {

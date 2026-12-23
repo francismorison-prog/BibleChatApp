@@ -52,10 +52,9 @@
                 <DataTemplate>
                     <Grid Padding="0" ColumnDefinitions="4,*">
                         <BoxView Color="#2563EB" IsVisible="{Binding AccentBarVisible}" VerticalOptions="Fill" WidthRequest="4" Margin="0" />
-                        <Grid Grid.Column="1" Padding="8,4" BackgroundColor="{Binding RowBackgroundColor}">
+                        <Grid Grid.Column="1" Padding="8,4" BackgroundColor="{Binding RowBackgroundColor}" HandlerChanged="OnVerseRowHandlerChanged">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" />
-                                <PointerGestureRecognizer PointerPressed="OnVersePointerPressed" PointerReleased="OnVersePointerReleased" PointerMoved="OnVersePointerMoved" />
                             </Grid.GestureRecognizers>
                             <Grid ColumnDefinitions="30,*">
                                 <Label Grid.Column="0" Text="{Binding Verse}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Secondary}" />
