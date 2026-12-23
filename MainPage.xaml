@@ -58,7 +58,7 @@
                         <Label Grid.Column="1" Text="{Binding Text}" FontSize="16" LineHeight="1.4">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SecondaryLight}, Dark={StaticResource Gray700}}" />
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8F0FE, Dark={StaticResource Gray600}}" />
                                 </DataTrigger>
                             </Label.Triggers>
                         </Label>
