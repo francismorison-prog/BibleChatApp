@@ -132,6 +132,32 @@ public partial class LoginPage : ContentPage
 	}
 
 
+
+	private async void OnForgotPasswordClicked(object? sender, EventArgs e)
+	{
+		var email = EmailEntry.Text?.Trim() ?? string.Empty;
+		if (string.IsNullOrWhiteSpace(email))
+		{
+			ShowError("Please enter your email address above to reset your password.");
+			return;
+		}
+
+		SetLoading(true);
+		try
+		{
+			await _authService.SendPasswordResetEmailAsync(email);
+			await DisplayAlert("Password Reset", "Password reset email sent! Check your inbox (and spam folder) to set a new password.", "OK");
+		}
+		catch (Exception ex)
+		{
+			ShowError(ParseFirebaseError(ex.Message));
+		}
+		finally
+		{
+			SetLoading(false);
+		}
+	}
+
 	private void SetLoading(bool isLoading)
 	{
 		LoadingIndicator.IsVisible = isLoading;

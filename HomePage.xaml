@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BibleChatApp.HomePage"
+             Title="Home">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="20">
+            <Label x:Name="WelcomeLabel" Text="Welcome back!" FontSize="24" FontAttributes="Bold" />
+            
+            <Button Text="Read Bible" Clicked="OnReadBibleClicked" HeightRequest="60" />
+            
+            <Border Padding="15" StrokeShape="RoundRectangle 10" BackgroundColor="#F3F4F6">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Message of the Day" FontAttributes="Bold" />
+                    <Label x:Name="DailyVerseLabel" Text="Loading..." FontSize="16" FontAttributes="Italic" />
+                    <Button Text="Share" Clicked="OnShareDailyVerseClicked" />
+                </VerticalStackLayout>
+            </Border>
+            
+            <Button Text="Read Messages" Clicked="OnReadMessagesClicked" HeightRequest="60" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

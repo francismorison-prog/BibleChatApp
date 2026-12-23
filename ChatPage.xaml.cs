@@ -436,15 +436,47 @@ public partial class ChatPage : ContentPage
 			catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = messageToShare, Title = "Share to Status" }); }
 		}
 	}
-	private void OnMessageTapped(object? sender, TappedEventArgs e)
+	private async void OnMessageTapped(object? sender, TappedEventArgs e)
 	{
 		if (e.Parameter is ChatMessage message)
 		{
 			_selectedMessage = message;
-			// Subtle highlight - could add VisualStateManager in XAML, but for now just inform user
-			// Or we could update the UI to show it's selected.
-			// Let's keep it simple: inform the user.
-			DisplayAlert("Selected", $"Message from {message.SenderName} selected for sharing.", "OK");
+			
+			var actions = new List<string> { "Share to WhatsApp" };
+			if (_authService.CurrentEmail == "francis.morison@gmail.com")
+			{
+				actions.Add("Delete Message");
+				actions.Add(await _firebaseChatService.IsUserBlockedAsync(message.SenderUid ?? "") ? "Unblock User" : "Soft-Block User");
+			}
+
+			string action = await DisplayActionSheet("Message Options", "Cancel", null, actions.ToArray());
+
+			if (action == "Share to WhatsApp")
+			{
+				var messageToShare = message.Text ?? string.Empty;
+				if (message.HasSharedVerse)
+				{
+					messageToShare = $"{message.SharedVerseReference}\n{message.SharedVerseText}\n\n{messageToShare}";
+				}
+				try { await Launcher.Default.OpenAsync($"whatsapp://send?text={Uri.EscapeDataString(messageToShare)}"); }
+				catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = messageToShare, Title = "Share Message" }); }
+			}
+			else if (action == "Delete Message")
+			{
+				bool confirm = await DisplayAlert("Confirm", "Delete this message?", "Yes", "No");
+				if (confirm)
+				{
+					var idToken = await _authService.GetValidIdTokenAsync();
+					await _firebaseChatService.DeleteMessageAsync(_currentRoom.Id, message.Id, idToken ?? "");
+					Messages.Remove(message);
+				}
+			}
+			else if (action == "Soft-Block User" || action == "Unblock User")
+			{
+				bool block = action == "Soft-Block User";
+				await _firebaseChatService.SetUserBlockedAsync(message.SenderUid ?? "", message.SenderName, block);
+				await DisplayAlert("Success", $"User {message.SenderName} is now {(block ? "blocked" : "unblocked")}.", "OK");
+			}
 		}
 	}
 

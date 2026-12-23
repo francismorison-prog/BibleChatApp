@@ -150,6 +150,20 @@ public class FirebaseAuthService
 		}
 	}
 
+
+	public async Task SendPasswordResetEmailAsync(string email)
+	{
+		var url = $"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={ApiKey}";
+		var payload = new { requestType = "PASSWORD_RESET", email };
+
+		using var response = await _httpClient.PostAsJsonAsync(url, payload);
+		if (!response.IsSuccessStatusCode)
+		{
+			var errorBody = await response.Content.ReadAsStringAsync();
+			throw new HttpRequestException($"Password reset failed: {errorBody}");
+		}
+	}
+
 	private void SaveSession(string idToken, string refreshToken, string email, string displayName, string localId)
 	{
 		Preferences.Default.Set(IdTokenKey, idToken);

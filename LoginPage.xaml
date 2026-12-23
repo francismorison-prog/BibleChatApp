@@ -95,6 +95,17 @@
                         FontSize="13"
                         HorizontalOptions="Center" />
 
+
+                    <!-- Forgot Password -->
+                    <Button
+                        x:Name="ForgotPasswordButton"
+                        Text="Forgot Password?"
+                        Clicked="OnForgotPasswordClicked"
+                        BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"
+                        FontSize="12"
+                        HorizontalOptions="Center" />
+
                 </VerticalStackLayout>
             </Border>
 

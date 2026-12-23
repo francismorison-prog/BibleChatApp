@@ -23,6 +23,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<FirebaseChatService>();
 
 		builder.Services.AddTransient<App>();
+		builder.Services.AddTransient<HomePage>();
 		builder.Services.AddTransient<MainPage>();
 		builder.Services.AddTransient<ChatPage>();
 		builder.Services.AddTransient<LoginPage>();

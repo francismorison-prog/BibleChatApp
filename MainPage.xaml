@@ -41,7 +41,7 @@
         </VerticalStackLayout>
 
         <!-- Verses CollectionView (Flexible) -->
-        <CollectionView Grid.Row="1" x:Name="VersesCollectionView" ItemsSource="{Binding Verses}" SelectionMode="None" Margin="0,10,0,0">
+        <CollectionView Grid.Row="1" x:Name="VersesCollectionView" ItemsSource="{Binding Verses}" SelectionMode="None" Margin="0,10,0,0" Scrolled="VersesCollectionView_Scrolled">
             <CollectionView.Header>
                 <VerticalStackLayout Spacing="2" Margin="0,0,0,10">
                     <Label x:Name="VerseReferenceLabel" FontSize="20" FontAttributes="Bold" />
@@ -55,7 +55,7 @@
                         <Grid Grid.Column="1" Padding="8,4" BackgroundColor="{Binding RowBackgroundColor}">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" />
-                                <PointerGestureRecognizer PointerPressed="OnVersePointerPressed" PointerReleased="OnVersePointerReleased" />
+                                <PointerGestureRecognizer PointerPressed="OnVersePointerPressed" PointerReleased="OnVersePointerReleased" PointerMoved="OnVersePointerMoved" />
                             </Grid.GestureRecognizers>
                             <Grid ColumnDefinitions="30,*">
                                 <Label Grid.Column="0" Text="{Binding Verse}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Secondary}" />

@@ -12,6 +12,8 @@ public partial class MainPage : ContentPage
 	private const string DefaultRef = "John 3:16";
 	private readonly BibleApiService _api;
 	private readonly SharedVerseService _shared;
+	private readonly FirebaseAuthService _authService;
+	private readonly FirebaseChatService _firebaseChatService;
 
 	private BibleApiResponse? _current;
 	private readonly List<BibleVerseItem> _selectedVerses = new();
@@ -21,11 +23,13 @@ public partial class MainPage : ContentPage
 
 	public ObservableCollection<BibleVerseItem> Verses { get; } = new();
 
-	public MainPage(BibleApiService api, SharedVerseService shared)
+	public MainPage(BibleApiService api, SharedVerseService shared, FirebaseAuthService authService, FirebaseChatService firebaseChatService)
 	{
 		InitializeComponent();
 		_api = api;
 		_shared = shared;
+		_authService = authService;
+		_firebaseChatService = firebaseChatService;
 		BindingContext = this;
 		InitPickers();
 	}
@@ -337,6 +341,14 @@ public partial class MainPage : ContentPage
         _holdCts = null;
     }
 
+    private void OnVersePointerMoved(object? sender, PointerEventArgs e)
+    {
+    }
+
+    private void VersesCollectionView_Scrolled(object? sender, ItemsViewScrolledEventArgs e)
+    {
+    }
+
     private async void ShowHoldMenu(BibleVerseItem item)
     {
         if (!item.IsSelected)
@@ -345,7 +357,13 @@ public partial class MainPage : ContentPage
         }
 
         var formattedRef = item.Reference;
-        var action = await DisplayActionSheet($"Selected Passage: {formattedRef}", "Cancel", null, "Share to Bible Chat", "Share to WhatsApp", "Copy Passage");
+        var actions = new List<string> { "Share to Bible Chat", "Share to WhatsApp", "Copy Passage" };
+        if (_authService.CurrentEmail == "francis.morison@gmail.com")
+        {
+            actions.Add("Set as Message of the Day");
+        }
+
+        var action = await DisplayActionSheet($"Selected Passage: {formattedRef}", "Cancel", null, actions.ToArray());
 
         if (action == "Share to Bible Chat")
         {
@@ -358,6 +376,72 @@ public partial class MainPage : ContentPage
         else if (action == "Copy Passage")
         {
             await Clipboard.Default.SetTextAsync($"{item.Reference}: {item.Text}");
+        }
+        else if (action == "Set as Message of the Day")
+        {
+            string? devotional = await DisplayPromptAsync("Message of the Day", "Enter optional short devotional note:", initialValue: "", placeholder: "e.g. God is faithful today.");
+            if (devotional == null) return; // Cancelled
+
+            var code = GetTranslation().ToUpperInvariant();
+            string referenceToSet;
+            string textToSet;
+
+            if (_selectedVerses.Count > 0)
+            {
+                var sorted = _selectedVerses.OrderBy(v => v.Chapter).ThenBy(v => v.Verse).ToList();
+                var first = sorted[0];
+                var book = first.BookName;
+                var chapter = first.Chapter;
+
+                var verseNums = sorted.Select(v => v.Verse).Distinct().OrderBy(v => v).ToList();
+                var ranges = new List<string>();
+                int start = verseNums[0];
+                int end = start;
+
+                for (int i = 1; i < verseNums.Count; i++)
+                {
+                    if (verseNums[i] == end + 1)
+                    {
+                        end = verseNums[i];
+                    }
+                    else
+                    {
+                        ranges.Add(start == end ? $"{start}" : $"{start}-{end}");
+                        start = verseNums[i];
+                        end = start;
+                    }
+                }
+                ranges.Add(start == end ? $"{start}" : $"{start}-{end}");
+
+                var versePart = string.Join(", ", ranges);
+                referenceToSet = $"{book} {chapter}:{versePart}";
+                textToSet = string.Join(" ", sorted.Select(v => $"[{v.Verse}] {v.Text}"));
+            }
+            else
+            {
+                referenceToSet = item.Reference;
+                textToSet = item.Text;
+            }
+
+            var verseToSet = new DailyVerse
+            {
+                DateKey = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                Reference = referenceToSet,
+                Translation = code,
+                VerseText = textToSet,
+                DevotionalNote = string.IsNullOrWhiteSpace(devotional) ? null : devotional,
+                SetBy = _authService.CurrentEmail
+            };
+
+            try
+            {
+                await _firebaseChatService.SetTodayVerseAsync(verseToSet);
+                await DisplayAlert("Success", "Message of the Day updated successfully in Firebase!", "OK");
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Error", $"Could not set Message of the Day: {ex.Message}", "OK");
+            }
         }
     }
 }

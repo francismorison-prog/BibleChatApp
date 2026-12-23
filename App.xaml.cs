@@ -18,26 +18,14 @@ public partial class App : Application
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		Page rootPage;
-		try
+		if (_authService.IsSignedIn)
 		{
-			if (_authService.IsSignedIn)
-			{
-				rootPage = new AppShell();
-			}
-			else
-			{
-				var loginPage = Handler?.MauiContext?.Services?.GetService<LoginPage>() ?? new LoginPage(_authService);
-				rootPage = new NavigationPage(loginPage);
-			}
+			rootPage = new AppShell();
 		}
-		catch (Exception ex)
+		else
 		{
-			Debug.WriteLine($"Error during startup: {ex.Message}");
-			var loginPage = Handler?.MauiContext?.Services?.GetService<LoginPage>() ?? new LoginPage(_authService);
-			rootPage = new NavigationPage(loginPage);
+			rootPage = new NavigationPage(new WelcomePage());
 		}
-
-
 		return new Window(rootPage);
 	}
 

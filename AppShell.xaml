@@ -5,6 +5,11 @@
 
     <TabBar>
         <ShellContent
+            Title="Home"
+            Route="HomeTab"
+            ContentTemplate="{DataTemplate local:HomePage}" />
+
+        <ShellContent
             Title="Bible"
             Route="BibleTab"
             ContentTemplate="{DataTemplate local:MainPage}" />
