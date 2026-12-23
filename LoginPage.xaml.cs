@@ -68,10 +68,21 @@ public partial class LoginPage : ContentPage
 				await _authService.SignInAsync(email, password);
 			}
 
-			if (Application.Current?.Windows.Count > 0)
+			try
 			{
-				Application.Current.Windows[0].Page = new AppShell();
+				MainThread.BeginInvokeOnMainThread(() =>
+				{
+					if (Application.Current?.Windows.Count > 0)
+					{
+						Application.Current.Windows[0].Page = new AppShell();
+					}
+				});
 			}
+			catch (Exception ex)
+			{
+				MainThread.BeginInvokeOnMainThread(async () => await DisplayAlert("Navigation Error", $"Failed to load app: {ex.Message}", "OK"));
+			}
+
 		}
 		catch (Exception ex)
 		{

@@ -169,27 +169,6 @@ public partial class MainPage : ContentPage
 		catch { await Share.Default.RequestAsync(new ShareTextRequest { Text = formatted, Title = "Share Verse" }); }
 	}
 
-	private async void OnVerseLongPressed(object? sender, PointerEventArgs e)
-	{
-		if (sender is Label label && label.BindingContext is BibleVerseItem item)
-		{
-			if (!_selectedVerses.Contains(item))
-			{
-				foreach (var v in _selectedVerses) v.IsSelected = false;
-				_selectedVerses.Clear();
-				item.IsSelected = true;
-				_selectedVerses.Add(item);
-				UpdateSelectionUi();
-			}
-			string action = await DisplayActionSheet("Verse Options", "Cancel", null, "Share to Bible Chat", "Share to WhatsApp", "Copy Passage");
-			switch (action)
-			{
-				case "Share to Bible Chat": OnShareToChatClicked(null, EventArgs.Empty); break;
-				case "Share to WhatsApp": await ShareToWhatsApp(item); break;
-				case "Copy Passage": await Clipboard.Default.SetTextAsync(item.Text); await DisplayAlert("Copied", "Passage copied to clipboard.", "OK"); break;
-			}
-		}
-	}
 
 	private void OnClearSelectionClicked(object? sender, EventArgs e)
 	{

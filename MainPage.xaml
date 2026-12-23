@@ -66,8 +66,9 @@
                                             </DataTrigger>
                                         </Label.Triggers>
                                         <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" NumberOfTapsRequired="2" />
+
                                             <TapGestureRecognizer Tapped="OnVerseItemTapped" CommandParameter="{Binding .}" />
-                                            <PointerGestureRecognizer PointerPressed="OnVerseLongPressed" />
                                         </Label.GestureRecognizers>
                                     </Label>
                                 </HorizontalStackLayout>
